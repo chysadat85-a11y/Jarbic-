@@ -10,7 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q jarvis-project.zip
+      - name: Unzip project
+        run: |
+          ls -la
+          for z in *.zip; do unzip -o -q "$z"; done
+      - name: Patch known bug (safe to repeat)
+        run: |
+          f=Jarvis/app/src/main/java/com/jarvis/assistant/service/JarvisService.kt
+          sed -i 's/while (isActive && Bus.active.value)/while (currentCoroutineContext().isActive \&\& Bus.active.value)/' "$f"
+          grep -q "import kotlinx.coroutines.currentCoroutineContext" "$f" || sed -i 's/^import kotlinx.coroutines.isActive/import kotlinx.coroutines.currentCoroutineContext\nimport kotlinx.coroutines.isActive/' "$f"
+          grep -n "currentCoroutineContext" "$f"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
